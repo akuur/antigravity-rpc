@@ -46,9 +46,10 @@ The script installs to `~/.local/share/antigravity-rpc`, `~/.local/bin/antigravi
 
 ### 1. Discord Application ID
 
-Rich Presence needs a Discord application. **A fresh install works without any setup:** the
-example config ships the project's shared app ID (`1577048677141192757`, application name
-*Antigravity*), so the "Playing Antigravity" card appears immediately.
+Rich Presence needs a Discord application. **A fresh install works without any setup:**
+`discord.appId` can stay empty, and the daemon falls back to the project's shared application
+ID (`1577048677141192757`, application name *Antigravity RPC*). The "Playing …" card appears
+immediately.
 
 An application ID is a public identifier, not a credential — sharing it is standard for
 presence tools (VSCord does the same). Things to know:
@@ -61,6 +62,12 @@ presence tools (VSCord does the same). Things to know:
 
 ```json
 { "discord": { "appId": "1234567890123456789" } }
+```
+
+- To disable the shared fallback and stay offline, set:
+
+```json
+{ "discord": { "useSharedAppId": false } }
 ```
 
 The daemon reloads the config automatically; no restart needed.
@@ -92,6 +99,7 @@ Other useful keys:
 | `activityType` | `0` Playing, `2` Listening, `3` Watching |
 | `showWhenIdle` | keep presence visible when Antigravity is closed |
 | `priority` | which target wins if several are running |
+| `discord.useSharedAppId` | fall back to the project's app ID when `appId` is empty (default true) |
 | `agent.useBundledModelNames` | use the bundled id table (default true) |
 | `targets.<n>.enabled` | disable a target |
 | `targets.<n>.executable` | exact binary path to detect |

@@ -23,9 +23,14 @@ const HOME = os.homedir();
 const CONFIG_PATH = process.env.ANTIGRAVITY_RPC_CONFIG
   || path.join(HOME, '.config', 'antigravity-rpc', 'config.json');
 
+// Public Discord application owned by the project; used when the user leaves
+// discord.appId empty. Identifier only - it carries no credentials.
+const SHARED_APP_ID = '1577048677141192757';
+
 const DEFAULTS = {
   discord: {
     appId: '',
+    useSharedAppId: true,
     largeImageKey: '',
     largeImageText: '',
     smallImageKey: '',
@@ -74,6 +79,13 @@ const DEFAULTS = {
     },
   },
 };
+
+function effectiveAppId(cfg) {
+  const configured = String((cfg.discord && cfg.discord.appId) || '').trim();
+  if (configured) return { id: configured, source: 'config' };
+  if (!cfg.discord || cfg.discord.useSharedAppId === false) return { id: '', source: 'disabled' };
+  return { id: SHARED_APP_ID, source: 'shared' };
+}
 
 const VERBOSE = process.argv.includes('--verbose') || process.argv.includes('-v');
 
@@ -656,10 +668,12 @@ class Daemon {
 
   start() {
     log(`antigravity-rpc starting (config: ${CONFIG_PATH})`);
-    if (!this.cfg.discord.appId) {
-      log('discord.appId is empty → not connecting yet.');
-      log(`Create an application at https://discord.com/developers/applications and put its ID in ${CONFIG_PATH}`);
-    } else if (!/^\d{15,25}$/.test(String(this.cfg.discord.appId))) {
+    const app = effectiveAppId(this.cfg);
+    if (!app.id) {
+      log('discord.appId is empty and useSharedAppId is false → not connecting.');
+    } else if (app.source === 'shared') {
+      log(`Using the shared Discord application ID ${app.id} (set discord.appId to override).`);
+    } else if (!/^\d{15,25}$/.test(app.id)) {
       log('discord.appId looks malformed (expected 15-25 digits).');
     }
     this.watchConfig();
@@ -696,7 +710,7 @@ class Daemon {
   }
 
   reload(reason) {
-    const previousAppId = this.cfg.discord.appId;
+    const previousAppId = effectiveAppId(this.cfg).id;
     try {
       this.cfg = loadConfig();
     } catch (err) {
@@ -706,7 +720,7 @@ class Daemon {
     log(`Reloaded config (${reason}).`);
     clearInterval(this.pollTimer);
     this.pollTimer = setInterval(() => this.tick(), this.cfg.pollIntervalMs);
-    if (String(previousAppId) !== String(this.cfg.discord.appId)) {
+    if (String(previousAppId) !== String(effectiveAppId(this.cfg).id)) {
       log('appId changed → reconnecting.');
       this.waitUntil = 0;
       clearTimeout(this.retryTimer);
@@ -722,14 +736,15 @@ class Daemon {
 
   connect() {
     if (this.stopping) return;
-    if (!this.cfg.discord.appId) return;
+    const app = effectiveAppId(this.cfg);
+    if (!app.id) return;
     if (Date.now() < this.waitUntil) {
       this.scheduleReconnect(this.waitUntil - Date.now() + 500);
       return;
     }
     if (this.retryTimer) { clearTimeout(this.retryTimer); this.retryTimer = null; }
     this.shutdownRpc(false);
-    const rpc = new DiscordIPC(String(this.cfg.discord.appId));
+    const rpc = new DiscordIPC(app.id);
     this.rpc = rpc;
     this.lastSent = null;
 
@@ -844,7 +859,7 @@ class Daemon {
     const fp = fingerprint(activity);
     if (fp === this.lastSent) return;
 
-    if (!this.cfg.discord.appId) {
+    if (!effectiveAppId(this.cfg).id) {
       debug('would set activity:', fp);
       return;
     }
@@ -884,7 +899,8 @@ function printStatus() {
   const cfg = loadConfig();
   const hits = detectProcesses(cfg);
   console.log(`Config: ${CONFIG_PATH}`);
-  console.log(`appId: ${cfg.discord.appId || '(empty — presence will not connect)'}`);
+  const app = effectiveAppId(cfg);
+  console.log(`appId: ${app.id ? `${app.id} (${app.source})` : '(none — presence disabled)'}`);
   console.log(`Discord IPC socket: ${findSocket() || '(none found)'}`);
   if (!hits.length) {
     console.log('Detected Antigravity processes: none');

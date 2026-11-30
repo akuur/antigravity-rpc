@@ -1,6 +1,7 @@
 {
   "discord": {
-    "appId": "1577048677141192757",
+    "appId": "",
+    "useSharedAppId": true,
     "largeImageKey": "",
     "largeImageText": "",
     "smallImageKey": "",
