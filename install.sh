@@ -41,6 +41,7 @@ echo "Installing antigravity-rpc"
 run install -d "$DATA_DIR" "$CONFIG_DIR" "$BIN_DIR" "$UNIT_DIR"
 run install -m 0644 "$REPO_DIR/presence.js" "$DATA_DIR/presence.js"
 run install -m 0644 "$REPO_DIR/README.md" "$DATA_DIR/README.md"
+run install -m 0644 "$REPO_DIR/models.bundled.json" "$DATA_DIR/models.bundled.json"
 if [ -f "$CONFIG_DIR/config.json" ]; then
   echo "Keeping existing $CONFIG_DIR/config.json"
 else

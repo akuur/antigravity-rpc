@@ -16,20 +16,24 @@
     "stateFile": "~/.gemini/antigravity/antigravity_state.pbtxt",
     "database": "~/.gemini/antigravity/conversation_summaries.db",
     "modelNames": {},
+    "useBundledModelNames": true,
     "aliasMapFile": "",
     "showUnknownModel": false,
     "staleSeconds": 300
   },
-  "priority": ["antigravity-ide", "antigravity"],
+  "priority": [
+    "antigravity-ide",
+    "antigravity"
+  ],
   "targets": {
     "antigravity": {
       "enabled": true,
       "label": "Antigravity 2.0",
       "executable": "/opt/Antigravity/antigravity",
       "matchSubstring": "/opt/Antigravity/",
-      "details": "Antigravity 2.0 · {model}",
+      "details": "Antigravity 2.0 \u00b7 {model}",
       "state": "Building with agents",
-      "detailsRunning": "Antigravity 2.0 · {model}",
+      "detailsRunning": "Antigravity 2.0 \u00b7 {model}",
       "stateRunning": "Agent working ({agent})",
       "timestampWhenRunning": "agent-start",
       "idleDetails": "Antigravity 2.0",

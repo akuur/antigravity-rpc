@@ -47,6 +47,9 @@ const DEFAULTS = {
     // for diagnostics only. Empty = auto-detect common install paths.
     aliasMapFile: '',
     showUnknownModel: false,
+    // Ship the ids discovered on Antigravity 2.36.0 as defaults; the user's own
+    // modelNames always win and this can be turned off.
+    useBundledModelNames: true,
     staleSeconds: 300,
   },
   priority: ['antigravity-ide', 'antigravity'],
@@ -292,13 +295,32 @@ function readAliasMap(cfg) {
   return {};
 }
 
+let bundledNamesCache = null;
+
+function bundledModelNames(cfg) {
+  const agent = cfg.agent || {};
+  if (agent.useBundledModelNames === false) return {};
+  if (bundledNamesCache) return bundledNamesCache;
+  try {
+    const parsed = JSON.parse(fs.readFileSync(path.join(__dirname, 'models.bundled.json'), 'utf8'));
+    bundledNamesCache = Object.fromEntries(
+      Object.entries(parsed).filter(([key]) => key.startsWith('MODEL_')),
+    );
+  } catch {
+    bundledNamesCache = {};
+  }
+  return bundledNamesCache;
+}
+
 function resolveModel(cfg, raw) {
   const agent = cfg.agent || {};
   const canonical = (readAliasMap(cfg)[raw]) || raw;
+  // User mappings win over the bundled defaults. Only exact ids are
+  // trustworthy: one canonical id can cover different families and thinking
+  // depths, so it is never used for display.
   const names = agent.modelNames || {};
-  // Only exact ids are trustworthy: one canonical id can cover different
-  // families and thinking depths, so it is never used for display.
-  return { raw, canonical, name: names[raw] || '' };
+  const name = names[raw] || bundledModelNames(cfg)[raw] || '';
+  return { raw, canonical, name };
 }
 
 // antigravity_state.pbtxt stores an opaque id such as MODEL_PLACEHOLDER_M526.

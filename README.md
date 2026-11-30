@@ -85,6 +85,7 @@ Other useful keys:
 | `activityType` | `0` Playing, `2` Listening, `3` Watching |
 | `showWhenIdle` | keep presence visible when Antigravity is closed |
 | `priority` | which target wins if several are running |
+| `agent.useBundledModelNames` | use the bundled id table (default true) |
 | `targets.<n>.enabled` | disable a target |
 | `targets.<n>.executable` | exact binary path to detect |
 | `targets.<n>.matchSubstring` | fallback for wrappers/relocated installs |
@@ -115,7 +116,13 @@ model + thinking-depth combination is a separate id**:
 | Orchestrator | `M537` |
 
 There is an alias table inside Antigravity's binary, but it merges different families
-(e.g. Carbon and Argon → `M417`), so it must never be used to infer names. Map exact ids:
+(e.g. Carbon and Argon → `M417`), so it must never be used to infer names.
+
+The repo ships `models.bundled.json` with the ids discovered on Antigravity 2.36.0, so
+common selections work out of the box. Your own mappings always win, and you can turn the
+bundled table off with `"useBundledModelNames": false`.
+
+To add or correct a selection:
 
 ```bash
 antigravity-rpc --learn          # switch models; each new selection is asked once
@@ -167,7 +174,7 @@ stored.
 | `discord.appId is empty` | set `discord.appId` in the config |
 | `Invalid Client ID` | wrong app id; copy the Application ID, not the OAuth client secret |
 | `Waiting for the Discord desktop app` | start Discord; the daemon retries by itself |
-| Model missing in Discord | that selection is not mapped yet; run `--map-model`/`--learn` |
+| Model missing in Discord | that id is not in the bundled table; run `--map-model`/`--learn` |
 | Nothing detected | check paths in `targets`; run `antigravity-rpc --status` |
 | Presence visible only to you | Discord → Settings → Activity Privacy |
 
