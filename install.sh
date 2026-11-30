@@ -46,7 +46,7 @@ if [ -f "$CONFIG_DIR/config.json" ]; then
   echo "Keeping existing $CONFIG_DIR/config.json"
 else
   run install -m 0600 "$REPO_DIR/config.example.json" "$CONFIG_DIR/config.json"
-  echo "Created $CONFIG_DIR/config.json (set discord.appId to activate)."
+  echo "Created $CONFIG_DIR/config.json (uses the shared Antigravity app ID by default)."
 fi
 
 if [ "$DRY_RUN" -eq 1 ]; then
@@ -70,5 +70,5 @@ else
 fi
 
 echo
-echo "Next: put your Discord Application ID in $CONFIG_DIR/config.json (discord.appId)."
+echo "Optional: replace discord.appId in $CONFIG_DIR/config.json with your own app ID."
 echo "Check detection: antigravity-rpc --status"

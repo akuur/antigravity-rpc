@@ -44,13 +44,20 @@ The script installs to `~/.local/share/antigravity-rpc`, `~/.local/bin/antigravi
 `~/.config/antigravity-rpc/config.json` and a systemd user unit. Use
 `./install.sh --dry-run` to preview, or `--no-service` to skip systemd.
 
-### 1. Discord Application ID (required)
+### 1. Discord Application ID
 
-Discord does not allow Rich Presence without an application ID:
+Rich Presence needs a Discord application. **A fresh install works without any setup:** the
+example config ships the project's shared app ID (`1577048677141192757`, application name
+*Antigravity*), so the "Playing Antigravity" card appears immediately.
 
-1. Create an application at <https://discord.com/developers/applications>.
-2. Copy its **Application ID**.
-3. Put it in `~/.config/antigravity-rpc/config.json`:
+An application ID is a public identifier, not a credential — sharing it is standard for
+presence tools (VSCord does the same). Things to know:
+
+- The app owner controls the displayed **name and icon**; the owner must upload Art Assets.
+- If the app is deleted, presence breaks for everyone using that ID.
+- To use your own application instead, create one at
+  <https://discord.com/developers/applications> and put its ID in
+  `~/.config/antigravity-rpc/config.json`:
 
 ```json
 { "discord": { "appId": "1234567890123456789" } }
