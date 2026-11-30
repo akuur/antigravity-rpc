@@ -1,0 +1,14 @@
+[Unit]
+Description=Discord Rich Presence for Google Antigravity
+Documentation=file://%h/.local/share/antigravity-rpc/README.md
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/env node %h/.local/share/antigravity-rpc/presence.js
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=graphical-session.target

@@ -1,0 +1,49 @@
+{
+  "discord": {
+    "appId": "",
+    "largeImageKey": "",
+    "largeImageText": "",
+    "smallImageKey": "",
+    "smallImageText": "",
+    "buttons": []
+  },
+  "pollIntervalMs": 5000,
+  "timestampMode": "process-start",
+  "activityType": 0,
+  "showWhenIdle": false,
+  "agent": {
+    "enabled": true,
+    "stateFile": "~/.gemini/antigravity/antigravity_state.pbtxt",
+    "database": "~/.gemini/antigravity/conversation_summaries.db",
+    "modelNames": {},
+    "aliasMapFile": "",
+    "showUnknownModel": false,
+    "staleSeconds": 300
+  },
+  "priority": ["antigravity-ide", "antigravity"],
+  "targets": {
+    "antigravity": {
+      "enabled": true,
+      "label": "Antigravity 2.0",
+      "executable": "/opt/Antigravity/antigravity",
+      "matchSubstring": "/opt/Antigravity/",
+      "details": "Antigravity 2.0 · {model}",
+      "state": "Building with agents",
+      "detailsRunning": "Antigravity 2.0 · {model}",
+      "stateRunning": "Agent working ({agent})",
+      "timestampWhenRunning": "agent-start",
+      "idleDetails": "Antigravity 2.0",
+      "idleState": "Idle"
+    },
+    "antigravity-ide": {
+      "enabled": true,
+      "label": "Antigravity IDE",
+      "executable": "/opt/antigravity-ide/antigravity-ide",
+      "matchSubstring": "/opt/antigravity-ide/",
+      "details": "Antigravity IDE",
+      "state": "Editing code",
+      "idleDetails": "Antigravity IDE",
+      "idleState": "Idle"
+    }
+  }
+}
