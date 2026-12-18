@@ -24,5 +24,9 @@
   "MODEL_PLACEHOLDER_M534": "Gemini 4 Neon (Low)",
   "MODEL_PLACEHOLDER_M535": "Gemini 4 Neon (XHigh)",
   "MODEL_PLACEHOLDER_M537": "Orchestrator",
+  "MODEL_PLACEHOLDER_M556": "Gemini 4 Helium (High)",
+  "MODEL_PLACEHOLDER_M557": "Gemini 4 Helium (Medium)",
+  "MODEL_PLACEHOLDER_M558": "Gemini 4 Helium (Low)",
+  "MODEL_PLACEHOLDER_M559": "Gemini 4 Helium (XHigh)",
   "MODEL_OPENAI_GPT_OSS_120B_MEDIUM": "GPT-OSS 120B (Medium)"
 }
