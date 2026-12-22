@@ -30,10 +30,14 @@
     "antigravity": {
       "enabled": true,
       "label": "Antigravity 2.0",
-      "executable": "/opt/Antigravity/antigravity",
+      "executable": "/opt/Antigravity/antigravity-app",
+      "executables": [
+        "/opt/Antigravity/antigravity-app",
+        "/opt/Antigravity/antigravity"
+      ],
       "matchSubstring": "/opt/Antigravity/",
       "details": "Antigravity 2.0 \u00b7 {model}",
-      "state": "Building with agents",
+      "state": "Idle",
       "detailsRunning": "Antigravity 2.0 \u00b7 {model}",
       "stateRunning": "Agent working ({agent})",
       "timestampWhenRunning": "agent-start",

@@ -61,10 +61,14 @@ const DEFAULTS = {
   targets: {
     antigravity: {
       enabled: true,
-      executable: '/opt/Antigravity/antigravity',
+      executable: '/opt/Antigravity/antigravity-app',
+      executables: ['/opt/Antigravity/antigravity-app', '/opt/Antigravity/antigravity'],
       matchSubstring: '/opt/Antigravity/',
-      details: 'Antigravity 2.0',
-      state: 'Building with agents',
+      details: 'Antigravity 2.0 · {model}',
+      state: 'Idle',
+      detailsRunning: 'Antigravity 2.0 · {model}',
+      stateRunning: 'Agent working ({agent})',
+      timestampWhenRunning: 'agent-start',
       idleDetails: 'Antigravity 2.0',
       idleState: 'Idle',
     },
@@ -186,12 +190,17 @@ function isMainProcess(argv) {
 function matchesTarget(argv, target) {
   const raw = tokens(argv)[0] || '';
   const exe = raw.replace(/ \(deleted\)$/, '');
-  if (target.executable && exe === target.executable) return true;
+  const exes = [
+    ...(Array.isArray(target.executables) ? target.executables : []),
+    ...(target.executable ? [target.executable] : []),
+  ];
+  if (exes.includes(exe)) return true;
   // Fallback for wrappers/relocated installs: same substring AND same binary name,
   // so unrelated helpers (e.g. resources/bin/language_server) never match.
-  if (target.matchSubstring && target.executable) {
+  if (target.matchSubstring && exes.length) {
+    const base = path.basename(exe);
     return exe.includes(target.matchSubstring)
-      && path.basename(exe) === path.basename(target.executable);
+      && exes.some((e) => path.basename(e) === base);
   }
   if (target.matchSubstring) return exe.includes(target.matchSubstring);
   return false;
@@ -239,7 +248,12 @@ function expandHome(p) {
 
 function parseUtcStamp(value) {
   if (!value) return null;
-  const ms = Date.parse(String(value).replace(' ', 'T') + 'Z');
+  let s = String(value).trim().replace(' ', 'T');
+  // Truncate sub-millisecond fractional digits (e.g. Go nanosecond timestamps).
+  s = s.replace(/(\.\d{3})\d+/, '$1');
+  // Append Z only when no timezone offset is already present.
+  if (!/(?:[Zz]|[+-]\d{2}:?\d{2})$/.test(s)) s += 'Z';
+  const ms = Date.parse(s);
   return Number.isFinite(ms) ? Math.floor(ms / 1000) : null;
 }
 
@@ -350,8 +364,10 @@ function readModelName(cfg) {
   return resolveModel(cfg, match[1]);
 }
 
-// conversation_summaries.not_fully_idle is the hub's own "agent is working" flag.
-function readAgentRun(cfg) {
+// Checks conversation_summaries.status for an actively working agent.
+// Relying on not_fully_idle alone causes stuck "Agent working" states when
+// status has already returned to CASCADE_RUN_STATUS_IDLE (or on killed/stale rows).
+function readAgentRun(cfg, hit) {
   const agent = cfg.agent || {};
   if (!agent.enabled || !agent.database) return { ok: true, run: null };
   const dbPath = expandHome(agent.database);
@@ -361,19 +377,36 @@ function readAgentRun(cfg) {
     const db = new sqliteModule.DatabaseSync(dbPath, { readOnly: true });
     try {
       const row = db.prepare(`
-        SELECT conversation_id, status, not_fully_idle, last_user_input_time, last_modified_time
+        SELECT conversation_id, status, not_fully_idle, killed, last_user_input_time, last_modified_time
         FROM conversation_summaries
-        WHERE not_fully_idle <> 0
-           OR lower(status) IN ('running', 'in_progress', 'busy', 'active', 'working')
+        WHERE COALESCE(killed, 0) = 0
+          AND (
+            upper(status) IN (
+              'CASCADE_RUN_STATUS_RUNNING',
+              'CASCADE_RUN_STATUS_BUSY',
+              'RUN_STATE_RUNNING',
+              'RUNNING', 'IN_PROGRESS', 'BUSY', 'ACTIVE', 'WORKING'
+            )
+            OR (
+              (status = '' OR upper(status) = 'CASCADE_RUN_STATUS_UNSPECIFIED')
+              AND not_fully_idle <> 0
+            )
+          )
         ORDER BY last_modified_time DESC
         LIMIT 1`).get();
       if (!row) return { ok: true, run: null };
+      const lastModifiedAt = parseUtcStamp(row.last_modified_time);
+      // Ignore stale rows left behind by a previous crashed Antigravity session.
+      if (hit && hit.startedAt && lastModifiedAt && lastModifiedAt < hit.startedAt - 10) {
+        return { ok: true, run: null };
+      }
       return {
         ok: true,
         run: {
           id: row.conversation_id,
           status: row.status,
-          startedAt: parseUtcStamp(row.last_user_input_time),
+          startedAt: parseUtcStamp(row.last_user_input_time) || lastModifiedAt,
+          lastModifiedAt,
         },
       };
     } finally {
@@ -798,8 +831,8 @@ class Daemon {
   }
 
   // Keeps the last known agent state briefly, so a locked DB does not flicker presence.
-  readAgentRun() {
-    const result = readAgentRun(this.cfg);
+  readAgentRun(hit) {
+    const result = readAgentRun(this.cfg, hit);
     const now = Math.floor(Date.now() / 1000);
     if (result.ok) {
       this.agentCache = { at: now, run: result.run };
@@ -839,7 +872,7 @@ class Daemon {
         const extra = ctx.model.canonical === ctx.model.raw ? '' : ` (selected as ${ctx.model.raw})`;
         log(`Unknown model ${ctx.model.canonical}${extra}; run "antigravity-rpc --map-model \\"<name>\\"" to display it.`);
       }
-      ctx.run = this.readAgentRun();
+      ctx.run = this.readAgentRun(hit);
     }
 
     const activity = buildActivity(
@@ -917,15 +950,15 @@ function printStatus() {
     const ctx = { model: null, run: null };
     if (first.name === 'antigravity') {
       ctx.model = readModelName(cfg);
-      const agent = readAgentRun(cfg);
+      const agent = readAgentRun(cfg, first);
       ctx.run = agent.run;
       const modelLabel = ctx.model
         ? (ctx.model.name || `${ctx.model.canonical} (unmapped — run: antigravity-rpc --map-model "<name>")`)
         : '(not found)';
       console.log(`Model: ${modelLabel}${ctx.model && ctx.model.raw !== ctx.model.canonical ? ` [selected as ${ctx.model.raw}]` : ''}`);
-      console.log(`Agent running: ${ctx.run
-        ? `yes, since ${ctx.run.startedAt ? new Date(ctx.run.startedAt * 1000).toLocaleString('sv-SE') : 'unknown'} (status=${ctx.run.status || '?'})`
-        : 'no'}`);
+      console.log(`Agent state: ${ctx.run
+        ? `working since ${ctx.run.startedAt ? new Date(ctx.run.startedAt * 1000).toLocaleString('sv-SE') : 'unknown'} (status=${ctx.run.status || '?'})`
+        : 'idle'}`);
     }
     const act = buildActivity(cfg, first, Math.floor(Date.now() / 1000), ctx);
     console.log('Activity that would be sent:');

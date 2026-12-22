@@ -15,7 +15,7 @@ Building with agents
 
 ## Features
 
-- Detects the Antigravity hub (`/opt/Antigravity/antigravity`) and Antigravity IDE
+- Detects the Antigravity hub (`/opt/Antigravity/antigravity-app` / `/opt/Antigravity/antigravity`) and Antigravity IDE
   (`/opt/antigravity-ide/antigravity-ide`), reporting only the main process and ignoring
   Electron `--type=` helpers and `--import=` Node sidecars.
 - Shows the selected model and an elapsed timer; while an agent is working it can switch to
@@ -79,7 +79,7 @@ Check `journalctl --user -u antigravity-rpc -f`.
 "targets": {
   "antigravity": {
     "details": "Antigravity 2.0 · {model}",
-    "state": "Building with agents",
+    "state": "Idle",
     "detailsRunning": "Antigravity 2.0 · {model}",
     "stateRunning": "Agent working ({agent})",
     "timestampWhenRunning": "agent-start"
@@ -151,9 +151,11 @@ persists all of them as the same id.
 
 ## Agent runtime
 
-When the hub's local database (`~/.gemini/antigravity/conversation_summaries.db`) reports a
-busy conversation (`not_fully_idle`), the daemon switches to `detailsRunning`/`stateRunning`
-and moves the timer to the agent's start time. When the agent finishes, it switches back.
+When the hub's local database (`~/.gemini/antigravity/conversation_summaries.db`) reports an
+actively running conversation (`CASCADE_RUN_STATUS_RUNNING` / `CASCADE_RUN_STATUS_BUSY`), the
+daemon switches to `detailsRunning`/`stateRunning` and moves the timer to the agent's start
+time. When no conversation is running (`CASCADE_RUN_STATUS_IDLE`), it switches back to `Idle`
+(`details`/`state`). Stale rows from previous sessions and killed conversations are ignored.
 If the database is locked, the last known state is kept for `agent.staleSeconds`.
 
 This depends on Antigravity's own bookkeeping and may vary between versions.
